@@ -21,7 +21,7 @@ target_include_directories(_native PRIVATE
 
 target_link_libraries(_native PRIVATE
     botcraft
-    protocolcraft
+    protocolCraft
     pybind11::module
 )
 
