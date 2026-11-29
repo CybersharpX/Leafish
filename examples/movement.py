@@ -13,7 +13,9 @@ async def main() -> None:
         print("Position:", bot.position)
         await bot.jump()
         await bot.look_at(bot.position[0] + 10, bot.position[1], bot.position[2] + 10)
-        await bot.move_to(bot.position[0] + 5, bot.position[1], bot.position[2] + 5, timeout=20)
+        await bot.move_to(
+            bot.position[0] + 5, bot.position[1], bot.position[2] + 5, timeout=20
+        )
         print("Arrived at:", bot.position)
 
     await bot.wait_until_disconnected()

@@ -91,13 +91,18 @@ class FakeNativeClient:
         def wrapper(*args):
             self.actions.append((name, args))
             return fn(*args)
+
         return wrapper
 
     def say(self, message):
         return self._record("say", lambda m: True)(message)
 
-    def goto(self, x, y, z, dist_tolerance=1, timeout_ms=30000, allow_jump=True, sprint=True):
-        return self._record("goto", lambda *a: True)(x, y, z, dist_tolerance, timeout_ms, allow_jump, sprint)
+    def goto(
+        self, x, y, z, dist_tolerance=1, timeout_ms=30000, allow_jump=True, sprint=True
+    ):
+        return self._record("goto", lambda *a: True)(
+            x, y, z, dist_tolerance, timeout_ms, allow_jump, sprint
+        )
 
     def dig(self, x, y, z, timeout_ms=10000):
         return self._record("dig", lambda *a: True)(x, y, z, timeout_ms)
@@ -124,9 +129,7 @@ class FakeNativeClient:
 @pytest.fixture
 def fake_native(monkeypatch):
     client = FakeNativeClient()
-    monkeypatch.setattr(
-        "leafish.core.bot.create_native_client", lambda: client
-    )
+    monkeypatch.setattr("leafish.core.bot.create_native_client", lambda: client)
     return client
 
 

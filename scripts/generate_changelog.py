@@ -19,7 +19,9 @@ def main() -> int:
     # Prefer the CHANGELOG section for this version if present.
     try:
         changelog = open("CHANGELOG.md", encoding="utf-8").read()
-        m = re.search(rf"## \[?v?{re.escape(args.version)}\]?.*?(?=\n## |\Z)", changelog, re.S)
+        m = re.search(
+            rf"## \[?v?{re.escape(args.version)}\]?.*?(?=\n## |\Z)", changelog, re.S
+        )
         if m:
             notes.append(m.group(0).strip())
         else:

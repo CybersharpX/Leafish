@@ -12,4 +12,6 @@ class Vector3:
     z: float
 
     def distance_to(self, other: Vector3) -> float:
-        return ((self.x - other.x) ** 2 + (self.y - other.y) ** 2 + (self.z - other.z) ** 2) ** 0.5
+        return (
+            (self.x - other.x) ** 2 + (self.y - other.y) ** 2 + (self.z - other.z) ** 2
+        ) ** 0.5

@@ -24,8 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependencies
-        run: pip install -e ".[dev]"
+      - name: Install dependencies (pure-Python; native tested separately)
+        run: pip install -e ".[dev]" --config-settings=cmake.define.BUILD_PYTHON_EXT=OFF
       - name: Ruff
         run: ruff check leafish tests
       - name: Mypy
@@ -47,7 +47,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build libssl-dev zlib1g-dev
-      - name: Build native extension
+      - name: Install build + test deps
+        run: pip install scikit-build-core pybind11 && pip install -e ".[dev]"
+      - name: Build native extension (editable)
         run: pip install -e . --no-build-isolation -v
       - name: Import check
         run: python -c "import leafish; from leafish import Leafish; import leafish._native"

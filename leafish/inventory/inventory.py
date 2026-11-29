@@ -63,7 +63,10 @@ class Inventory:
         if not 0 <= index <= 8:
             raise ValueError("hotbar index must be in 0..8")
         return await self._bot._run_action(
-            self._client.select_hotbar_slot, index, action="select_hotbar_slot", timeout=5.0
+            self._client.select_hotbar_slot,
+            index,
+            action="select_hotbar_slot",
+            timeout=5.0,
         )
 
     @property

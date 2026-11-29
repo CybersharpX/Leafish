@@ -1,6 +1,7 @@
 #include "leafish_client.hpp"
 
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 
 #include "botcraft/Game/AssetsManager.hpp"
@@ -39,12 +40,14 @@
 #include "protocolCraft/Packets/Game/Clientbound/ClientboundSectionBlocksUpdatePacket.hpp"
 #include "protocolCraft/Packets/Game/Clientbound/ClientboundSetHealthPacket.hpp"
 #include "protocolCraft/Packets/Game/Clientbound/ClientboundPlayerPositionPacket.hpp"
-#if PROTOCOL_VERSION > 760 /* > 1.19.3 */
+#if PROTOCOL_VERSION < 761 /* < 1.19.3 */
+#include "protocolCraft/Packets/Game/Clientbound/ClientboundPlayerInfoPacket.hpp"
+#else
 #include "protocolCraft/Packets/Game/Clientbound/ClientboundPlayerInfoUpdatePacket.hpp"
 #include "protocolCraft/Packets/Game/Clientbound/ClientboundPlayerInfoRemovePacket.hpp"
-#elif PROTOCOL_VERSION > 755 /* > 1.17 */
-#include "protocolCraft/Packets/Game/Clientbound/ClientboundPlayerInfoUpdatePacket.hpp"
 #endif
+#include "protocolCraft/Packets/Game/Clientbound/ClientboundOpenScreenPacket.hpp"
+#include "protocolCraft/Types/Chat/Chat.hpp"
 #if PROTOCOL_VERSION > 758 /* > 1.18.2 */
 #include "protocolCraft/Packets/Game/Clientbound/ClientboundDisguisedChatPacket.hpp"
 #include "protocolCraft/Packets/Game/Clientbound/ClientboundPlayerChatPacket.hpp"
@@ -354,9 +357,18 @@ namespace leafish
     {
         // Per-block positions inside section updates are packed; emit an
         // aggregate event and let consumers re-query the world if needed.
+#if PROTOCOL_VERSION < 739 /* < 1.16.2 */
         PushEvent("blocks_update",
             { static_cast<long long>(packet.GetChunkX()), static_cast<long long>(packet.GetChunkZ()),
               static_cast<long long>(packet.GetRecords().size()) });
+#else
+        const long long section_pos = packet.GetSectionPos();
+        // Same decoding as Botcraft::World: chunk coords of the section origin.
+        const long long chunk_x = 16LL * (section_pos >> 42);
+        const long long chunk_z = 16LL * ((section_pos << 22) >> 42);
+        PushEvent("blocks_update",
+            { chunk_x, chunk_z, static_cast<long long>(packet.GetPosState().size()) });
+#endif
     }
 
 #if PROTOCOL_VERSION > 757 /* > 1.18 */
@@ -402,7 +414,13 @@ namespace leafish
     }
 #endif
 
-#if PROTOCOL_VERSION > 760 /* > 1.19.3 */
+#if PROTOCOL_VERSION < 761 /* < 1.19.3 */
+    void LeafishClient::Handle(ProtocolCraft::ClientboundPlayerInfoPacket& packet)
+    {
+        Botcraft::ManagersClient::Handle(packet);
+        UpdateKnownPlayers();
+    }
+#else
     void LeafishClient::Handle(ProtocolCraft::ClientboundPlayerInfoUpdatePacket& packet)
     {
         Botcraft::ManagersClient::Handle(packet);
@@ -410,12 +428,6 @@ namespace leafish
     }
 
     void LeafishClient::Handle(ProtocolCraft::ClientboundPlayerInfoRemovePacket& packet)
-    {
-        Botcraft::ManagersClient::Handle(packet);
-        UpdateKnownPlayers();
-    }
-#elif PROTOCOL_VERSION > 755 /* > 1.17 */
-    void LeafishClient::Handle(ProtocolCraft::ClientboundPlayerInfoUpdatePacket& packet)
     {
         Botcraft::ManagersClient::Handle(packet);
         UpdateKnownPlayers();
@@ -615,7 +627,7 @@ namespace leafish
             return {};
         }
         const auto p = player->GetPosition();
-        return { p.GetX(), p.GetY(), p.GetZ() };
+        return { p.x, p.y, p.z };
     }
 
     std::vector<double> LeafishClient::GetRotation() const
@@ -673,7 +685,7 @@ namespace leafish
 
     int LeafishClient::GetDayTime() const
     {
-        return GetDayTime();
+        return Botcraft::ManagersClient::GetDayTime();
     }
 
     // ------------------------------------------------------------------
@@ -720,7 +732,7 @@ namespace leafish
             const auto p = entity->GetPosition();
             out.push_back(EntitySnapshot{
                 entity->GetEntityID(),
-                p.GetX(), p.GetY(), p.GetZ(),
+                p.x, p.y, p.z,
                 entity->GetName(),
                 entity->IsLocalPlayer()
             });
@@ -728,7 +740,7 @@ namespace leafish
         return out;
     }
 
-    std::vector<std::pair<std::string, std::string>> LeafishClient::GetOnlinePlayers() const
+    std::vector<std::pair<std::string, std::string>> LeafishClient::GetOnlinePlayerList() const
     {
         std::vector<std::pair<std::string, std::string>> out;
         auto players = GetOnlinePlayers();

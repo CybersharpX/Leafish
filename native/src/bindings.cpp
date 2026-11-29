@@ -59,7 +59,7 @@ PYBIND11_MODULE(_native, m)
 
         // Events
         .def("pop_events", [](leafish::LeafishClient& self, size_t max_events) {
-            std::vector<py::tuple> out;
+            py::list out;
             for (const auto& ev : self.PopEvents(max_events))
             {
                 py::list args;
@@ -67,7 +67,7 @@ PYBIND11_MODULE(_native, m)
                 {
                     args.append(ArgToPython(a));
                 }
-                out.emplace_back(py::make_tuple(py::cast(ev.name), args));
+                out.append(py::make_tuple(py::cast(ev.name), args));
             }
             return out;
         }, py::arg("max_events") = 512)
@@ -118,7 +118,7 @@ PYBIND11_MODULE(_native, m)
         .def("is_block_loaded", &leafish::LeafishClient::IsBlockLoaded,
             py::arg("x"), py::arg("y"), py::arg("z"))
         .def("get_entities", &leafish::LeafishClient::GetEntities)
-        .def("get_online_players", &leafish::LeafishClient::GetOnlinePlayers)
+        .def("get_online_players", &leafish::LeafishClient::GetOnlinePlayerList)
 
         // Inventory
         .def("get_inventory_items", &leafish::LeafishClient::GetInventoryItems,

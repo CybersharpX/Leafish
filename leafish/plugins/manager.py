@@ -72,7 +72,9 @@ class PluginManager:
                 if method is not None:
                     result = method(plugin, *args)
                 else:
-                    result = getattr(plugin, "on_event", lambda n, *a: None)(name, *args)
+                    result = getattr(plugin, "on_event", lambda n, *a: None)(
+                        name, *args
+                    )
                 if hasattr(result, "__await__"):
                     await result
             except Exception:

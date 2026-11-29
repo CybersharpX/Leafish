@@ -26,7 +26,9 @@ MAX_PENDING_EVENTS = 2048
 class EventDispatcher:
     """Per-bot event registry and async dispatch queue."""
 
-    def __init__(self, bot: Any | None = None, max_pending: int = MAX_PENDING_EVENTS) -> None:
+    def __init__(
+        self, bot: Any | None = None, max_pending: int = MAX_PENDING_EVENTS
+    ) -> None:
         self._bot = bot
         self._handlers: dict[str, list[Handler]] = defaultdict(list)
         self._queue: asyncio.Queue[Event] = asyncio.Queue(maxsize=max_pending)
@@ -41,6 +43,7 @@ class EventDispatcher:
 
         Usable as ``@bot.on("chat")`` or ``bot.on("chat", fn)``.
         """
+
         def decorator(fn: Handler) -> Handler:
             self._handlers[event_name].append(fn)
             return fn
@@ -51,12 +54,14 @@ class EventDispatcher:
 
     def once(self, event_name: str, handler: Handler) -> Handler:
         """Register a handler that is removed after its first invocation."""
+
         @self.on(event_name)
         async def _once_wrapper(*args: Any, **kwargs: Any) -> Any:
             try:
                 return await self._invoke(handler, args, kwargs)
             finally:
                 self.off(event_name, _once_wrapper)
+
         return _once_wrapper
 
     def off(self, event_name: str, handler: Handler) -> bool:
@@ -95,7 +100,8 @@ class EventDispatcher:
                 log.warning(
                     "Event queue full (%s); dropped %d event(s). "
                     "A handler is too slow.",
-                    name, self._dropped,
+                    name,
+                    self._dropped,
                 )
         self._ensure_runner()
 
@@ -114,14 +120,18 @@ class EventDispatcher:
                 except asyncio.CancelledError:
                     raise
                 except Exception:
-                    log.exception("Event handler %r failed for event %r", handler, event.name)
+                    log.exception(
+                        "Event handler %r failed for event %r", handler, event.name
+                    )
             for handler in wildcard:
                 try:
                     await self._invoke(handler, (event.name, *event.args), {})
                 except asyncio.CancelledError:
                     raise
                 except Exception:
-                    log.exception("Wildcard handler %r failed for event %r", handler, event.name)
+                    log.exception(
+                        "Wildcard handler %r failed for event %r", handler, event.name
+                    )
             self._queue.task_done()
 
     async def _invoke(self, handler: Handler, args: tuple, kwargs: dict) -> Any:
@@ -132,23 +142,42 @@ class EventDispatcher:
             params = list(sig.parameters.values())
             wants_event = (
                 len(params) == 1
-                and params[0].kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+                and params[0].kind
+                in (
+                    inspect.Parameter.POSITIONAL_ONLY,
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                )
                 and params[0].annotation in (Event, "Event")
             )
             positional = [
-                p for p in params
-                if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+                p
+                for p in params
+                if p.kind
+                in (
+                    inspect.Parameter.POSITIONAL_ONLY,
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                )
             ]
-            has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params)
+            has_varargs = any(
+                p.kind == inspect.Parameter.VAR_POSITIONAL for p in params
+            )
         except (TypeError, ValueError):
             wants_event = False
             positional = []
             has_varargs = True
 
         if wants_event:
-            call = handler(Event(name="", args=args, bot=self._bot) if not isinstance(args, Event) else args)
+            call = handler(
+                Event(name="", args=args, bot=self._bot)
+                if not isinstance(args, Event)
+                else args
+            )
         else:
-            call_args = args if has_varargs or len(positional) >= len(args) else args[: len(positional)]
+            call_args = (
+                args
+                if has_varargs or len(positional) >= len(args)
+                else args[: len(positional)]
+            )
             call = handler(*call_args, **kwargs)
 
         if inspect.isawaitable(call):

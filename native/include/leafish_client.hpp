@@ -114,7 +114,7 @@ namespace leafish
         std::vector<std::string> GetBlockName(const int x, const int y, const int z) const;
         bool IsBlockLoaded(const int x, const int y, const int z) const;
         std::vector<EntitySnapshot> GetEntities() const;
-        std::vector<std::pair<std::string, std::string>> GetOnlinePlayers() const; // uuid, name
+        std::vector<std::pair<std::string, std::string>> GetOnlinePlayerList() const; // uuid, name
 
         // ---------------- Inventory ----------------
 
@@ -155,11 +155,11 @@ namespace leafish
 #if PROTOCOL_VERSION < 769 /* < 1.21.4 */
         void Handle(ProtocolCraft::ClientboundRemoveEntityPacket& packet) override;
 #endif
-#if PROTOCOL_VERSION > 760 /* > 1.19.3 */
+#if PROTOCOL_VERSION < 761 /* < 1.19.3 */
+        void Handle(ProtocolCraft::ClientboundPlayerInfoPacket& packet) override;
+#else
         void Handle(ProtocolCraft::ClientboundPlayerInfoUpdatePacket& packet) override;
         void Handle(ProtocolCraft::ClientboundPlayerInfoRemovePacket& packet) override;
-#elif PROTOCOL_VERSION > 755 /* > 1.17 */
-        void Handle(ProtocolCraft::ClientboundPlayerInfoUpdatePacket& packet) override;
 #endif
         void Handle(ProtocolCraft::ClientboundContainerSetContentPacket& packet) override;
         void Handle(ProtocolCraft::ClientboundContainerSetSlotPacket& packet) override;

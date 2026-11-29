@@ -53,7 +53,9 @@ class Navigator:
         xi, yi, zi = round(x), round(y), round(z)
         timeout_ms = max(1, round(timeout * 1000))
 
-        task = asyncio.ensure_future(self._run_goto(xi, yi, zi, tolerance, timeout_ms, allow_jump, sprint))
+        task = asyncio.ensure_future(
+            self._run_goto(xi, yi, zi, tolerance, timeout_ms, allow_jump, sprint)
+        )
         self._current_task = task
         try:
             ok = await asyncio.wait_for(asyncio.shield(task), timeout=timeout + 5.0)
@@ -67,16 +69,25 @@ class Navigator:
 
         if not ok:
             raise NavigationError(
-                f"navigation to ({xi}, {yi}, {zi}) failed "
-                f"(tolerance={tolerance})"
+                f"navigation to ({xi}, {yi}, {zi}) failed " f"(tolerance={tolerance})"
             )
         return True
 
-    async def _run_goto(self, x, y, z, tolerance, timeout_ms, allow_jump, sprint) -> bool:
+    async def _run_goto(
+        self, x, y, z, tolerance, timeout_ms, allow_jump, sprint
+    ) -> bool:
         try:
             return await self._bot._run_action(
-                self._client.goto, x, y, z, tolerance, timeout_ms, allow_jump, sprint,
-                action="goto", timeout=None,
+                self._client.goto,
+                x,
+                y,
+                z,
+                tolerance,
+                timeout_ms,
+                allow_jump,
+                sprint,
+                action="goto",
+                timeout=None,
             )
         except NotConnectedError:
             raise
@@ -98,7 +109,11 @@ class Navigator:
                 raise NavigationError(f"player {name!r} not found in tab list")
             entities = await self._bot.world.get_entities()
             ent = next(
-                (e for e in entities if e.name.endswith(":player") and not e.is_local_player),
+                (
+                    e
+                    for e in entities
+                    if e.name.endswith(":player") and not e.is_local_player
+                ),
                 None,
             )
             # Position of remote players is tracked via entity snapshots;
@@ -107,14 +122,25 @@ class Navigator:
             if candidates:
                 ent = min(
                     candidates,
-                    key=lambda e: sum((a - b) ** 2 for a, b in zip(e.position, self._bot.position, strict=True)),
+                    key=lambda e: sum(
+                        (a - b) ** 2
+                        for a, b in zip(e.position, self._bot.position, strict=True)
+                    ),
                 )
             if ent is None:
                 await asyncio.sleep(interval)
                 continue
             ex, ey, ez = ent.position
             try:
-                await self.goto(ex, ey, ez, tolerance=2, timeout=min(10.0, max(1.0, deadline - asyncio.get_running_loop().time())))
+                await self.goto(
+                    ex,
+                    ey,
+                    ez,
+                    tolerance=2,
+                    timeout=min(
+                        10.0, max(1.0, deadline - asyncio.get_running_loop().time())
+                    ),
+                )
             except NavigationError:
                 pass
             await asyncio.sleep(interval)

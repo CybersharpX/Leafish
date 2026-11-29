@@ -18,7 +18,9 @@ def configure_logging(level: int | str = logging.INFO) -> None:
         )
         logger.addHandler(handler)
         _CONFIGURED = True
-    logger.setLevel(level if isinstance(level, int) else logging.getLevelName(str(level).upper()))
+    logger.setLevel(
+        level if isinstance(level, int) else logging.getLevelName(str(level).upper())
+    )
 
 
 def get_logger(name: str) -> logging.Logger:

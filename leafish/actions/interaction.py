@@ -34,7 +34,9 @@ class InteractionController:
             self._client.send_command, command, action="command", timeout=10.0
         )
 
-    async def dig(self, block: Block | tuple[int, int, int], timeout: float = 10.0) -> bool:
+    async def dig(
+        self, block: Block | tuple[int, int, int], timeout: float = 10.0
+    ) -> bool:
         """Dig the block at the given position (pathfinds if needed)."""
         pos = block.position if isinstance(block, Block) else block
         return await self._bot._run_action(
@@ -50,7 +52,11 @@ class InteractionController:
         """Place *item_name* at *position*."""
         pos = position.position if isinstance(position, Block) else position
         return await self._bot._run_action(
-            self._client.place_block, item_name, *pos, timeout=timeout, action="place_block"
+            self._client.place_block,
+            item_name,
+            *pos,
+            timeout=timeout,
+            action="place_block",
         )
 
     async def interact(self, entity: Entity | int, timeout: float = 15.0) -> bool:

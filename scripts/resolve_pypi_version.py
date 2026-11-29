@@ -24,7 +24,9 @@ def sh(*args: str) -> str:
 
 def pypi_versions() -> set[str]:
     try:
-        with urllib.request.urlopen("https://pypi.org/pypi/leafish/json", timeout=15) as r:
+        with urllib.request.urlopen(
+            "https://pypi.org/pypi/leafish/json", timeout=15
+        ) as r:
             data = json.load(r)
         return set(data.get("releases", {}).keys())
     except Exception:
@@ -47,7 +49,11 @@ def main() -> int:
         result = {"tag": tag, "version": ver, "should_publish": str(should).lower()}
     else:
         # Newest semver GitHub release tag not on PyPI
-        tags = [t for t in sh("git", "tag", "--list", "v*").splitlines() if SEMVER_RE.match(t)]
+        tags = [
+            t
+            for t in sh("git", "tag", "--list", "v*").splitlines()
+            if SEMVER_RE.match(t)
+        ]
         tags.sort(key=lambda t: [int(x) for x in SEMVER_RE.match(t).groups()[0:3]])  # type: ignore[union-attr]
         chosen = None
         for tag in reversed(tags):

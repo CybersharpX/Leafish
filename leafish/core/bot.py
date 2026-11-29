@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from leafish.core.config import BotConfig
@@ -146,16 +147,25 @@ class Leafish:
         client = self._client
         assert client is not None
         if cfg.auth == "offline":
-            connect_fn = lambda: client.connect(address, cfg.username or "")  # noqa: E731
+            connect_fn = partial(client.connect, address, cfg.username or "")
         elif cfg.auth == "microsoft":
-            connect_fn = lambda: client.connect_microsoft(address, cfg.microsoft_cache_key)  # noqa: E731
+            connect_fn = partial(
+                client.connect_microsoft, address, cfg.microsoft_cache_key
+            )
         elif cfg.auth == "token":
-            connect_fn = lambda: client.connect_token(address, cfg.minecraft_token or "")  # noqa: E731
+            connect_fn = partial(
+                client.connect_token, address, cfg.minecraft_token or ""
+            )
         else:
             self._set_state(BotState.FAILED)
             raise ConfigurationError(f"unknown auth mode: {cfg.auth!r}")
 
-        log.info("Connecting to %s as %s (auth=%s)", address, cfg.username or "<microsoft>", cfg.auth)
+        log.info(
+            "Connecting to %s as %s (auth=%s)",
+            address,
+            cfg.username or "<microsoft>",
+            cfg.auth,
+        )
         try:
             await asyncio.wait_for(
                 asyncio.to_thread(connect_fn), timeout=cfg.connect_timeout
@@ -167,7 +177,9 @@ class Leafish:
             ) from None
         except Exception as exc:
             self._set_state(BotState.FAILED)
-            raise LeafishConnectionError(f"failed to connect to {address}: {exc}") from exc
+            raise LeafishConnectionError(
+                f"failed to connect to {address}: {exc}"
+            ) from exc
 
         self._set_state(BotState.CONNECTED)
         self._pump_task = asyncio.get_running_loop().create_task(self._event_pump())
@@ -175,7 +187,11 @@ class Leafish:
 
     async def disconnect(self) -> None:
         """Disconnect gracefully and release native resources."""
-        if self._state in (BotState.DISCONNECTING, BotState.DISCONNECTED, BotState.FAILED):
+        if self._state in (
+            BotState.DISCONNECTING,
+            BotState.DISCONNECTED,
+            BotState.FAILED,
+        ):
             return
         self._set_state(BotState.DISCONNECTING)
         client = self._client
@@ -290,7 +306,10 @@ class Leafish:
 
     def _require_client(self) -> Any:
         if self._client is None or self._state in (
-            BotState.DISCONNECTED, BotState.FAILED, BotState.DISCONNECTING, BotState.CREATED,
+            BotState.DISCONNECTED,
+            BotState.FAILED,
+            BotState.DISCONNECTING,
+            BotState.CREATED,
         ):
             raise NotConnectedError(f"bot is not connected (state={self._state.value})")
         return self._client
@@ -476,7 +495,9 @@ class Leafish:
     async def send_command(self, command: str) -> bool:
         return await self.actions.send_command(command)
 
-    async def move_to(self, x: float, y: float, z: float, *, timeout: float = 30.0) -> bool:
+    async def move_to(
+        self, x: float, y: float, z: float, *, timeout: float = 30.0
+    ) -> bool:
         return await self.navigator.goto(x, y, z, timeout=timeout)
 
     async def jump(self) -> None:

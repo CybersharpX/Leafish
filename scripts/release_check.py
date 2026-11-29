@@ -53,7 +53,11 @@ def next_version(current: str, explicit: str | None) -> str:
             raise SystemExit(f"invalid semver: {explicit}")
         return explicit
     # auto-bump: patch from latest tag, or 0.1.0 for first release
-    tags = [t for t in git("tag", "--list", "v*").splitlines() if SEMVER_RE.match(t.lstrip("v"))]
+    tags = [
+        t
+        for t in git("tag", "--list", "v*").splitlines()
+        if SEMVER_RE.match(t.lstrip("v"))
+    ]
     if not tags:
         return "0.1.0"
     latest = max(tags, key=lambda t: [int(x) for x in SEMVER_RE.match(t.lstrip("v")).groups()])  # type: ignore[union-attr]
@@ -62,9 +66,13 @@ def next_version(current: str, explicit: str | None) -> str:
 
 def pypi_has_version(version: str) -> bool:
     try:
-        with urllib.request.urlopen("https://pypi.org/pypi/leafish/json", timeout=15) as r:
+        with urllib.request.urlopen(
+            "https://pypi.org/pypi/leafish/json", timeout=15
+        ) as r:
             data = json.load(r)
-        return f"v{version}" in data.get("releases", {}) or version in data.get("releases", {})
+        return f"v{version}" in data.get("releases", {}) or version in data.get(
+            "releases", {}
+        )
     except Exception:
         return False  # if PyPI is unreachable, let the publish step decide
 
@@ -103,7 +111,9 @@ def main() -> int:
     print(f"version={version}")
     print(f"tag={tag}")
     print(f"last_release={last}")
-    print(f"interval_days={args.interval_days} elapsed={(today - last).days if last else 'n/a'}")
+    print(
+        f"interval_days={args.interval_days} elapsed={(today - last).days if last else 'n/a'}"
+    )
     print(f"should_release={str(should).lower()}")
 
     if not interval_ok:
