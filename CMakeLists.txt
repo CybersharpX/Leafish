@@ -70,3 +70,16 @@ add_subdirectory(external/Botcraft)
 if(BUILD_PYTHON_EXT)
     add_subdirectory(native)
 endif()
+
+# The engine static libs are linked into the shared _native module, so
+# they must be position-independent and use a TLS model that is valid
+# inside a shared object. Asio/Botcraft use thread_local; the default
+# local-exec model produces R_X86_64_TPOFF32 link errors under ld.bfd.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    foreach(engine_target botcraft protocolCraft _native)
+        if(TARGET ${engine_target})
+            set_target_properties(${engine_target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+            target_compile_options(${engine_target} PRIVATE -ftls-model=global-dynamic)
+        endif()
+    endforeach()
+endif()
