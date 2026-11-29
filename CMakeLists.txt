@@ -42,6 +42,14 @@ if(NOT Python_FOUND)
     message(FATAL_ERROR "Python interpreter with development headers is required")
 endif()
 
+# Botcraft/Asio use thread_local; the default initial-exec TLS model
+# cannot be relocated into a shared object by ld.bfd
+# (R_X86_64_TPOFF32 / "failed to set dynamic section sizes").
+# Force the global-dynamic TLS model on ELF platforms.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    add_compile_options(-ftls-model=global-dynamic)
+endif()
+
 # Botcraft engine (submodule). Static libs keep the wheel self-contained.
 set(BOTCRAFT_USE_OPENGL_GUI OFF CACHE BOOL "" FORCE)
 set(BOTCRAFT_USE_IMGUI OFF CACHE BOOL "" FORCE)
