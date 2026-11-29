@@ -1,0 +1,60 @@
+name: GitHub Release
+
+# GitHub Releases every 14 days. Cron alone cannot express a rolling
+# 14-day interval, so the workflow runs daily and a script validates
+# that at least 14 days elapsed since the latest release tag.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # daily check
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Explicit semver to release (e.g. 0.2.0). Empty = auto-bump patch."
+        required: false
+        default: ""
+      dry_run:
+        description: "Validate only, do not publish"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Determine next version & validate interval
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/release_check.py \
+            --input-version "${{ inputs.version }}" \
+            --interval-days 14 \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Generate changelog
+        if: steps.ver.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/generate_changelog.py \
+            --version "${{ steps.ver.outputs.version }}" \
+            --output release_notes.md
+
+      - name: Create tag & GitHub Release
+        if: steps.ver.outputs.should_release == 'true' && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.ver.outputs.version }}" \
+            --title "Leafish v${{ steps.ver.outputs.version }}" \
+            --notes-file release_notes.md \
+            --verify-tag

@@ -1,0 +1,77 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.13"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "leafish"
+version = "0.1.0"
+description = "A powerful, production-grade Python Minecraft bot framework powered by Botcraft"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "Leafish contributors" }]
+keywords = ["minecraft", "bot", "botcraft", "asyncio"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Games/Entertainment",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.10",
+]
+docs = [
+    "mkdocs>=1.6",
+    "mkdocs-material>=9.5",
+]
+
+[project.urls]
+Homepage = "https://github.com/leafish/leafish"
+Repository = "https://github.com/leafish/leafish"
+Issues = "https://github.com/leafish/leafish/issues"
+
+[tool.scikit-build]
+cmake.source-dir = "."
+wheel.packages = ["leafish"]
+build-dir = "build/{wheel_tag}"
+
+[tool.scikit-build.cmake.define]
+BOTCRAFT_BUILD_EXAMPLES = "OFF"
+BOTCRAFT_BUILD_TESTS = "OFF"
+BOTCRAFT_BUILD_DOC = "OFF"
+BOTCRAFT_USE_OPENGL_GUI = "OFF"
+BOTCRAFT_USE_IMGUI = "OFF"
+BOTCRAFT_INSTALL_MC_ASSETS = "OFF"
+PROTOCOLCRAFT_STATIC = "ON"
+BOTCRAFT_STATIC = "ON"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+strict_optional = true

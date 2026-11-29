@@ -1,0 +1,52 @@
+name: Dependency Update
+
+# Checks for Botcraft upstream changes and opens a PR with the
+# submodule bump. Never merges automatically — CI validates the
+# proposed engine update like any other PR.
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"   # weekly, Monday
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  botcraft-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fetch upstream Botcraft
+        run: |
+          git submodule update --init --recursive
+          git -C external/Botcraft fetch origin
+          UPSTREAM=$(git -C external/Botcraft rev-parse origin/HEAD)
+          CURRENT=$(git -C external/Botcraft rev-parse HEAD)
+          echo "current=$CURRENT" >> "$GITHUB_ENV"
+          echo "upstream=$UPSTREAM" >> "$GITHUB_ENV"
+
+      - name: Open update PR if behind
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$current" = "$upstream" ]; then
+            echo "Botcraft submodule is up to date."
+            exit 0
+          fi
+          BRANCH="botcraft-update-$(git -C external/Botcraft rev-parse --short $upstream)"
+          git checkout -b "$BRANCH"
+          git -C external/Botcraft checkout "$upstream"
+          git add external/Botcraft .gitmodules
+          git commit -m "chore(deps): bump Botcraft to $upstream"
+          git push -u origin "$BRANCH"
+          gh pr create \
+            --title "chore(deps): update Botcraft submodule" \
+            --body "Botcraft upstream moved from \`$current\` to \`$upstream\`. CI must pass before merge." \
+            --base main || true

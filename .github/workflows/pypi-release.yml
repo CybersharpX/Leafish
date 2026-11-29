@@ -1,0 +1,68 @@
+name: PyPI Release
+
+# Monthly PyPI publication using Trusted Publishing.
+# Only publishes versions that already have a GitHub release and are
+# not yet on PyPI. A GitHub release never auto-triggers this workflow.
+
+on:
+  schedule:
+    - cron: "23 7 1 * *"   # 1st of each month
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "GitHub release tag to publish (e.g. v0.2.0)"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write   # required for Trusted Publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi   # configure Trusted Publishing on this environment
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Resolve version to publish
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          python scripts/resolve_pypi_version.py \
+            --input-version "$INPUT_VERSION" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Checkout release tag
+        if: steps.resolve.outputs.should_publish == 'true'
+        run: |
+          git fetch --tags
+          git checkout "${{ steps.resolve.outputs.tag }}"
+
+      - uses: actions/setup-python@v5
+        if: steps.resolve.outputs.should_publish == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install build deps
+        if: steps.resolve.outputs.should_publish == 'true'
+        run: pip install build pytest
+
+      - name: Build distributions
+        if: steps.resolve.outputs.should_publish == 'true'
+        run: python -m build
+
+      - name: Validate distributions
+        if: steps.resolve.outputs.should_publish == 'true'
+        run: |
+          pip install twine
+          twine check dist/*
+          python -m pip download --no-deps -d /tmp/wheeltest dist/*.whl
+          python -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).testzip()" dist/*.whl
+
+      - name: Publish to PyPI
+        if: steps.resolve.outputs.should_publish == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
